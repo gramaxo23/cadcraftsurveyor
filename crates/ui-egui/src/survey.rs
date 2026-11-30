@@ -411,7 +411,7 @@ mod tests {
     fn parcel_option_previews_and_builds_a_native_closed_boundary() {
         let form = Form {
             csv: "1,0,0,10\n2,4,0,11\n3,4,3,12\n4,0,3,13".into(),
-            format: PointFormat::Xyz,
+            format: PointFormat::PenZd,
             has_header: false,
             create_tin: false,
             create_contours: false,
