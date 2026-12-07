@@ -175,7 +175,7 @@ fn parse_csv_line(line: &str) -> Result<Vec<String>, String> {
                     fields.push(std::mem::take(&mut current));
                     state = CsvFieldState::Start;
                 }
-                ' ' | '\\t' => {}
+                ' ' | '\t' => {}
                 _ => return Err("unexpected character after closing quote".into()),
             },
         }
