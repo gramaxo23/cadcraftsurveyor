@@ -538,16 +538,16 @@ mod tests {
     #[test]
     fn csv_parser_accepts_empty_fields_and_escaped_quotes() {
         assert_eq!(
-            parse_csv_line("1,\\\"north, \\\"edge\\\"\\\",").ok(),
-            Some(vec!["1".to_string(), "north, \\\"edge\\\"".to_string(), String::new()])
+            parse_csv_line(r#"1,"north, ""edge""","#).ok(),
+            Some(vec!["1".to_string(), r#"north, "edge""#.to_string(), String::new()])
         );
     }
 
     #[test]
     fn csv_parser_rejects_malformed_quoting() {
-        assert!(parse_csv_line("1,unquoted\\\"quote").is_err());
-        assert!(parse_csv_line("1,\\\"closed\\\"junk").is_err());
-        assert!(parse_csv_line("1,\\\"unterminated").is_err());
+        assert!(parse_csv_line(r#"1,unquoted"quote"#).is_err());
+        assert!(parse_csv_line(r#"1,"closed"junk"#).is_err());
+        assert!(parse_csv_line(r#"1,"unterminated"#).is_err());
     }
 
     #[test]
