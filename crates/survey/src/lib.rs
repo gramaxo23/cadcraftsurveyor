@@ -537,10 +537,7 @@ mod tests {
     use super::*;
     #[test]
     fn csv_parser_accepts_empty_fields_and_escaped_quotes() {
-        assert_eq!(
-            parse_csv_line(r#"1,"north, ""edge""","#).ok(),
-            Some(vec!["1".to_string(), r#"north, "edge""#.to_string(), String::new()])
-        );
+        assert_eq!(parse_csv_line(r#"1,"north, ""edge""","#).ok(), Some(vec!["1".to_string(), r#"north, "edge""#.to_string(), String::new()]));
     }
 
     #[test]
