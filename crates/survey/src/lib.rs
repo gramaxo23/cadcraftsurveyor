@@ -137,28 +137,62 @@ pub fn import_points_csv(input: &str, format: PointFormat, has_header: bool) -> 
 }
 
 fn parse_csv_line(line: &str) -> Result<Vec<String>, String> {
+    // Strict single-record CSV parsing: a quote may only begin a field, doubled
+    // quotes are escapes, and after a closing quote only whitespace or a comma
+    // is accepted. This prevents malformed coordinates/descriptions from being
+    // silently reinterpreted.
     let mut fields = Vec::new();
     let mut current = String::new();
-    let mut chars = line.chars().peekable();
-    let mut quoted = false;
-    while let Some(ch) = chars.next() {
-        match ch {
-            '"' if quoted && chars.peek() == Some(&'"') => {
-                current.push('"');
-                let _ = chars.next();
-            }
-            '"' => quoted = !quoted,
-            ',' if !quoted => {
-                fields.push(std::mem::take(&mut current));
-            }
-            _ => current.push(ch),
+    let mut state = CsvFieldState::Start;
+    for ch in line.chars() {
+        match state {
+            CsvFieldState::Start => match ch {
+                '"' => state = CsvFieldState::Quoted,
+                ',' => fields.push(String::new()),
+                _ => {
+                    current.push(ch);
+                    state = CsvFieldState::Unquoted;
+                }
+            },
+            CsvFieldState::Unquoted => match ch {
+                ',' => {
+                    fields.push(std::mem::take(&mut current));
+                    state = CsvFieldState::Start;
+                }
+                '"' => return Err("quote inside an unquoted field".into()),
+                _ => current.push(ch),
+            },
+            CsvFieldState::Quoted => match ch {
+                '"' => state = CsvFieldState::AfterQuote,
+                _ => current.push(ch),
+            },
+            CsvFieldState::AfterQuote => match ch {
+                '"' => {
+                    current.push('"');
+                    state = CsvFieldState::Quoted;
+                }
+                ',' => {
+                    fields.push(std::mem::take(&mut current));
+                    state = CsvFieldState::Start;
+                }
+                ' ' | '\\t' => {}
+                _ => return Err("unexpected character after closing quote".into()),
+            },
         }
     }
-    if quoted {
+    if state == CsvFieldState::Quoted {
         return Err("unterminated quoted field".into());
     }
     fields.push(current);
     Ok(fields)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CsvFieldState {
+    Start,
+    Unquoted,
+    Quoted,
+    AfterQuote,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -501,6 +535,21 @@ pub fn survey_report(points: &[SurveyPoint]) -> Result<String, SurveyError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn csv_parser_accepts_empty_fields_and_escaped_quotes() {
+        assert_eq!(
+            parse_csv_line("1,\\\"north, \\\"edge\\\"\\\",").ok(),
+            Some(vec!["1".to_string(), "north, \\\"edge\\\"".to_string(), String::new()])
+        );
+    }
+
+    #[test]
+    fn csv_parser_rejects_malformed_quoting() {
+        assert!(parse_csv_line("1,unquoted\\\"quote").is_err());
+        assert!(parse_csv_line("1,\\\"closed\\\"junk").is_err());
+        assert!(parse_csv_line("1,\\\"unterminated").is_err());
+    }
+
     #[test]
     fn imports_pnezd_and_preserves_quoted_descriptions() {
         let parsed = import_points_csv("P,N,E,Z,D\n1,200,100,12.5,\"edge, north\"\n", PointFormat::Pnezd, true);
