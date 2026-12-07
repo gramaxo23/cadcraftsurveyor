@@ -26,6 +26,10 @@ tested separately and reused by desktop, CLI, MCP and other future clients.
 | CAD-neutral output | `SurveyDrawing` and survey drawing entities for points, parcel geometry, per-level contour polylines and unique TIN edges |
 | Georeferenced imagery | `WorldFile::parse`, `WorldFile::pixel_to_map`, `WorldFile::image_placement`: bounded six-line world-file parsing and native IMAGE pixel-basis placement, including rotation and shear |
 
+## CSV parsing and validation
+
+The single-line CSV reader accepts quoted fields (including commas and escaped double quotes), empty trailing fields, and whitespace following a closing quote. It rejects unterminated quoted fields, quote characters embedded in unquoted fields, and non-whitespace data after a closing quote instead of silently toggling quote state. Numeric coordinates are parsed separately and must be finite. Multiline quoted CSV fields are not supported; each physical input line is treated as one record.
+
 ## Coordinate and measurement conventions
 
 - `SurveyPoint.x` is easting, `y` is northing, and `elevation` is Z.
